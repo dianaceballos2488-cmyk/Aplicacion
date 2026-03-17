@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Mi Sistema de Productividad</title>
+
+<style>
+
+body{
+font-family: Arial, Helvetica, sans-serif;
+background:#f4f6f9;
+margin:0;
+padding:0;
+}
+
+header{
+background:#2c3e50;
+color:white;
+padding:20px;
+text-align:center;
+font-size:24px;
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+padding:20px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:20px;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:10px;
+box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+
+h2{
+margin-top:0;
+}
+
+input, button{
+padding:10px;
+margin:5px 0;
+}
+
+button{
+background:#3498db;
+color:white;
+border:none;
+cursor:pointer;
+border-radius:5px;
+}
+
+button:hover{
+background:#2980b9;
+}
+
+.task{
+display:flex;
+justify-content:space-between;
+padding:8px;
+border-bottom:1px solid #eee;
+}
+
+.done{
+text-decoration:line-through;
+color:gray;
+}
+
+.timer{
+font-size:40px;
+text-align:center;
+margin:10px 0;
+}
+
+.habit{
+display:flex;
+justify-content:space-between;
+margin:5px 0;
+}
+
+.tip{
+font-style:italic;
+background:#ecf0f1;
+padding:10px;
+border-radius:5px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+Sistema Personal de Productividad
+</header>
+
+<div class="container">
+
+<div class="grid">
+
+<!-- TAREAS -->
+
+<div class="card">
+<h2>Planificador Diario</h2>
+
+<input id="taskInput" placeholder="Nueva tarea...">
+<button onclick="addTask()">Agregar</button>
+
+<div id="taskList"></div>
+
+</div>
+
+
+<!-- POMODORO -->
+
+<div class="card">
+
+<h2>Técnica Pomodoro</h2>
+
+<div class="timer" id="timer">25:00</div>
+
+<button onclick="startTimer()">Iniciar</button>
+<button onclick="resetTimer()">Reiniciar</button>
+
+<p>Trabaja 25 minutos enfocado y descansa 5.</p>
+
+</div>
+
+<!-- HABITOS -->
+
+<div class="card">
+
+<h2>Seguimiento de Hábitos</h2>
+
+<input id="habitInput" placeholder="Nuevo hábito">
+<button onclick="addHabit()">Agregar</button>
+
+<div id="habitList"></div>
+
+</div>
+
+
+<!-- CONSEJO -->
+
+<div class="card">
+
+<h2>Consejo de Productividad</h2>
+
+<div class="tip" id="tip"></div>
+
+<button onclick="newTip()">Nuevo consejo</button>
+
+</div>
+
+</div>
+
+</div>
+
+
+<script>
+
+/* ------------------- TAREAS ------------------- */
+
+let tasks = JSON.parse(localStorage.getItem("tasks")) || []
+
+function renderTasks(){
+let list=document.getElementById("taskList")
+list.innerHTML=""
+
+tasks.forEach((task,i)=>{
+
+let div=document.createElement("div")
+div.className="task"
+
+div.innerHTML=`
+<span class="${task.done ? 'done' : ''}" onclick="toggleTask(${i})">${task.text}</span>
+<button onclick="deleteTask(${i})">X</button>
+`
+
+list.appendChild(div)
+
+})
+
+localStorage.setItem("tasks",JSON.stringify(tasks))
+
+}
+
+function addTask(){
+
+let input=document.getElementById("taskInput")
+
+if(input.value==="") return
+
+tasks.push({text:input.value,done:false})
+
+input.value=""
+
+renderTasks()
+
+}
+
+function toggleTask(i){
+tasks[i].done=!tasks[i].done
+renderTasks()
+}
+
+function deleteTask(i){
+tasks.splice(i,1)
+renderTasks()
+}
+
+renderTasks()
+
+
+/* ------------------- POMODORO ------------------- */
+
+let time=1500
+let timerInterval
+
+function updateTimer(){
+
+let minutes=Math.floor(time/60)
+let seconds=time%60
+
+document.getElementById("timer").innerText=
+`${minutes}:${seconds<10?'0':''}${seconds}`
+
+}
+
+function startTimer(){
+
+if(timerInterval) return
+
+timerInterval=setInterval(()=>{
+
+time--
+
+updateTimer()
+
+if(time<=0){
+
+clearInterval(timerInterval)
+timerInterval=null
+alert("Pomodoro terminado. Toma un descanso.")
+
+}
+
+},1000)
+
+}
+
+function resetTimer(){
+
+clearInterval(timerInterval)
+timerInterval=null
+time=1500
+updateTimer()
+
+}
+
+updateTimer()
+
+
+/* ------------------- HABITOS ------------------- */
+
+let habits=JSON.parse(localStorage.getItem("habits"))||[]
+
+function renderHabits(){
+
+let list=document.getElementById("habitList")
+list.innerHTML=""
+
+habits.forEach((h,i)=>{
+
+let div=document.createElement("div")
+
+div.className="habit"
+
+div.innerHTML=`
+<span>${h.name}</span>
+<input type="checkbox" ${h.done?"checked":""} onchange="toggleHabit(${i})">
+`
+
+list.appendChild(div)
+
+})
+
+localStorage.setItem("habits",JSON.stringify(habits))
+
+}
+
+function addHabit(){
+
+let input=document.getElementById("habitInput")
+
+if(input.value==="") return
+
+habits.push({name:input.value,done:false})
+
+input.value=""
+
+renderHabits()
+
+}
+
+function toggleHabit(i){
+
+habits[i].done=!habits[i].done
+
+renderHabits()
+
+}
+
+renderHabits()
+
+
+
+/* ------------------- CONSEJOS ------------------- */
+
+let tips=[
+
+"Empieza el día con la tarea más difícil.",
+"Usa bloques de tiempo para evitar distracciones.",
+"Apaga notificaciones mientras trabajas.",
+"Define solo 3 prioridades al día.",
+"Haz pausas activas cada 90 minutos.",
+"Planifica tu día la noche anterior.",
+"Evita el multitasking.",
+"Trabaja en intervalos Pomodoro.",
+"Reduce reuniones innecesarias.",
+"Organiza tu entorno de trabajo."
+
+]
+
+function newTip(){
+
+let random=tips[Math.floor(Math.random()*tips.length)]
+
+document.getElementById("tip").innerText=random
+
+}
+
+newTip()
+
+</script>
+
+</body>
+</html>
